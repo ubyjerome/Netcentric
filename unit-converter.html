@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unit Converter</title>
+<style>
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: #ffffff;
+    color: #222222;
+    margin: 0;
+    padding: 40px 20px;
+  }
+
+  .container {
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    font-size: 26px;
+    margin-bottom: 20px;
+  }
+
+  label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 5px;
+    margin-top: 15px;
+  }
+
+  select, input[type="number"], input[type="text"] {
+    width: 100%;
+    padding: 8px;
+    font-size: 15px;
+    border: 1px solid #cccccc;
+    border-radius: 4px;
+    box-sizing: border-box;
+  }
+
+  input[readonly] {
+    background-color: #f2f2f2;
+    font-weight: bold;
+  }
+
+  button {
+    margin-top: 20px;
+    padding: 10px 16px;
+    font-size: 15px;
+    background-color: #1a5276;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background-color: #154360;
+  }
+
+  .result {
+    margin-top: 20px;
+  }
+
+  footer {
+    margin-top: 30px;
+    font-size: 13px;
+    color: #888888;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>Unit Converter</h1>
+
+    <label for="category">Category</label>
+    <select id="category"></select>
+
+    <label for="fromValue">Value</label>
+    <input type="number" id="fromValue" value="1">
+
+    <label for="fromUnit">From</label>
+    <select id="fromUnit"></select>
+
+    <label for="toUnit">To</label>
+    <select id="toUnit"></select>
+
+    <button id="convertBtn">Convert</button>
+
+    <div class="result">
+      <label for="toValue">Result</label>
+      <input type="text" id="toValue" readonly>
+    </div>
+
+    <footer>Department of Computer Science, AKSU</footer>
+  </div>
+
+<script>
+  const categories = {
+    length: {
+      units: {
+        mm: { label: "Millimetre", factor: 0.001 },
+        cm: { label: "Centimetre", factor: 0.01 },
+        m:  { label: "Metre", factor: 1 },
+        km: { label: "Kilometre", factor: 1000 },
+        in: { label: "Inch", factor: 0.0254 },
+        ft: { label: "Foot", factor: 0.3048 },
+        yd: { label: "Yard", factor: 0.9144 },
+        mi: { label: "Mile", factor: 1609.344 }
+      },
+      default: ["m", "ft"]
+    },
+    mass: {
+      units: {
+        mg: { label: "Milligram", factor: 0.000001 },
+        g:  { label: "Gram", factor: 0.001 },
+        kg: { label: "Kilogram", factor: 1 },
+        t:  { label: "Metric tonne", factor: 1000 },
+        oz: { label: "Ounce", factor: 0.028349523125 },
+        lb: { label: "Pound", factor: 0.45359237 }
+      },
+      default: ["kg", "lb"]
+    },
+    temperature: {
+      units: {
+        c: { label: "Celsius" },
+        f: { label: "Fahrenheit" },
+        k: { label: "Kelvin" }
+      },
+      default: ["c", "f"]
+    },
+    volume: {
+      units: {
+        ml: { label: "Millilitre", factor: 0.001 },
+        l:  { label: "Litre", factor: 1 },
+        tsp: { label: "Teaspoon (US)", factor: 0.00492892 },
+        tbsp: { label: "Tablespoon (US)", factor: 0.0147868 },
+        cup: { label: "Cup (US)", factor: 0.24 },
+        pt: { label: "Pint (US)", factor: 0.473176 },
+        gal: { label: "Gallon (US)", factor: 3.78541 }
+      },
+      default: ["l", "gal"]
+    },
+    area: {
+      units: {
+        m2:  { label: "Square metre", factor: 1 },
+        km2: { label: "Square kilometre", factor: 1000000 },
+        ha:  { label: "Hectare", factor: 10000 },
+        ft2: { label: "Square foot", factor: 0.09290304 },
+        ac:  { label: "Acre", factor: 4046.8564224 }
+      },
+      default: ["m2", "ft2"]
+    },
+    speed: {
+      units: {
+        mps: { label: "Metre/second", factor: 1 },
+        kph: { label: "Kilometre/hour", factor: 0.277778 },
+        mph: { label: "Mile/hour", factor: 0.44704 },
+        kn:  { label: "Knot", factor: 0.514444 }
+      },
+      default: ["kph", "mph"]
+    },
+    data: {
+      units: {
+        b:  { label: "Byte", factor: 1 },
+        kb: { label: "Kilobyte", factor: 1024 },
+        mb: { label: "Megabyte", factor: 1024 ** 2 },
+        gb: { label: "Gigabyte", factor: 1024 ** 3 },
+        tb: { label: "Terabyte", factor: 1024 ** 4 }
+      },
+      default: ["mb", "gb"]
+    }
+  };
+
+  const categoryEl = document.getElementById("category");
+  const fromUnitEl = document.getElementById("fromUnit");
+  const toUnitEl = document.getElementById("toUnit");
+  const fromValueEl = document.getElementById("fromValue");
+  const toValueEl = document.getElementById("toValue");
+  const convertBtn = document.getElementById("convertBtn");
+
+  function buildCategoryOptions() {
+    Object.keys(categories).forEach(key => {
+      const opt = document.createElement("option");
+      opt.value = key;
+      opt.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      categoryEl.appendChild(opt);
+    });
+  }
+
+  function populateUnits() {
+    const cat = categories[categoryEl.value];
+    fromUnitEl.innerHTML = "";
+    toUnitEl.innerHTML = "";
+    Object.keys(cat.units).forEach(k => {
+      const o1 = document.createElement("option");
+      o1.value = k; o1.textContent = cat.units[k].label;
+      fromUnitEl.appendChild(o1);
+      const o2 = document.createElement("option");
+      o2.value = k; o2.textContent = cat.units[k].label;
+      toUnitEl.appendChild(o2);
+    });
+    fromUnitEl.value = cat.default[0];
+    toUnitEl.value = cat.default[1];
+  }
+
+  function toCelsius(value, unit) {
+    if (unit === "c") return value;
+    if (unit === "f") return (value - 32) * (5 / 9);
+    if (unit === "k") return value - 273.15;
+  }
+
+  function fromCelsius(value, unit) {
+    if (unit === "c") return value;
+    if (unit === "f") return value * (9 / 5) + 32;
+    if (unit === "k") return value + 273.15;
+  }
+
+  function convert() {
+    const cat = categories[categoryEl.value];
+    const rawValue = parseFloat(fromValueEl.value);
+    if (isNaN(rawValue)) {
+      toValueEl.value = "";
+      return;
+    }
+
+    let result;
+    if (categoryEl.value === "temperature") {
+      const celsius = toCelsius(rawValue, fromUnitEl.value);
+      result = fromCelsius(celsius, toUnitEl.value);
+    } else {
+      const baseValue = rawValue * cat.units[fromUnitEl.value].factor;
+      result = baseValue / cat.units[toUnitEl.value].factor;
+    }
+
+    toValueEl.value = parseFloat(result.toFixed(6)).toString();
+  }
+
+  categoryEl.addEventListener("change", () => { populateUnits(); convert(); });
+  convertBtn.addEventListener("click", convert);
+
+  buildCategoryOptions();
+  populateUnits();
+  convert();
+</script>
+</body>
+      </html>
+  
